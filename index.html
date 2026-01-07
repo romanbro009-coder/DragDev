@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DragDev Studio</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #f8b500;
+            --accent: #ff0055;
+            --bg-dark: #121212;
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #ffffff;
+            --text-sec: #aaaaaa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                linear-gradient(to bottom, rgba(10,10,10,0.8), rgba(10,10,10,0.98)),
+                url('https://wallpapers.com/images/hd/minecraft-shaders-background-8k-2435-x-1370-r01052150125.jpg');
+            background-size: cover;
+            background-attachment: fixed;
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            padding-bottom: 80px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* СТИЛИ АДМИНА */
+        body.admin-mode .admin-only { display: block !important; }
+        .admin-only { display: none; border: 1px dashed var(--accent); padding: 10px; margin-top: 10px; border-radius: 8px; background: rgba(255, 0, 85, 0.1); }
+        .delete-btn { background: var(--accent); color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 10px; margin-left: 10px; cursor: pointer; }
+
+        /* ОБЩИЕ СТИЛИ */
+        header { text-align: center; padding: 20px 10px; background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%); }
+        .studio-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; color: var(--text-sec); }
+        .brand-name { font-size: 2rem; font-weight: 900; color: var(--primary); text-transform: uppercase; text-shadow: 0 0 15px rgba(248, 181, 0, 0.6); margin: 0; }
+
+        .tab-content { display: none; padding: 15px; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* СЕТКА ТОВАРОВ */
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+        .card { background: rgba(30, 30, 30, 0.6); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+        .img-wrap { height: 120px; background: #000; display: flex; align-items: center; justify-content: center; position: relative; }
+        .img-wrap img { width: 80px; filter: drop-shadow(0 0 5px rgba(255,255,255,0.2)); }
+        .card-info { padding: 10px; }
+        .cat-tag { font-size: 10px; background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; color: var(--text-sec); position: absolute; top:5px; right:5px; }
+        .card h3 { margin: 5px 0; font-size: 14px; }
+        .price { color: var(--primary); font-weight: bold; }
+        
+        /* НОВОСТИ И ПРАВИЛА */
+        .list-item { background: rgba(255,255,255,0.05); margin-bottom: 10px; padding: 15px; border-radius: 12px; border-left: 3px solid var(--primary); position: relative; }
+        .admin-input { width: 100%; padding: 10px; background: #222; border: 1px solid #444; color: white; margin-bottom: 5px; border-radius: 5px; box-sizing: border-box;}
+        .admin-submit { width: 100%; background: var(--accent); color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold;}
+
+        /* ПРОФИЛЬ */
+        .google-btn { background: #fff; color: #333; border: none; border-radius: 8px; padding: 10px 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 15px; cursor: pointer; transition: 0.2s;}
+        .google-btn:hover { background: #eee; }
+        .account-info { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 12px; padding: 15px; text-align: left; margin-top: 20px; }
+        .user-avatar { width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--primary); margin: 0 auto 15px auto; display: block; object-fit: cover;}
+
+        /* МЕНЮ */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; height: 65px; background: rgba(20, 20, 20, 0.95); backdrop-filter: blur(15px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 100; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-sec); font-size: 10px; cursor: pointer; width: 20%; }
+        .nav-item i { font-size: 20px; margin-bottom: 4px; }
+        .nav-item.active { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="studio-title">Ваша любимая студия</div>
+        <h1 class="brand-name">DragDev ⚡</h1>
+        <div class="admin-only" style="background: transparent; border: none; text-align: center; color: var(--accent); font-weight: bold; margin:0; padding:0;">
+            <i class="fas fa-crown"></i> РЕЖИМ ВЛАДЕЛЬЦА
+        </div>
+    </header>
+
+    <div id="tab-shop" class="tab-content active">
+        <div class="shop-grid" id="items-container"></div>
+    </div>
+
+    <div id="tab-news" class="tab-content">
+        <h2 style="color: var(--primary);">Новости студии</h2>
+        <div class="admin-only">
+            <input type="text" id="new-news-title" class="admin-input" placeholder="Заголовок">
+            <textarea id="new-news-text" class="admin-input" placeholder="Текст новости"></textarea>
+            <button class="admin-submit" id="btn-add-news">ОПУБЛИКОВАТЬ</button>
+        </div>
+        <div id="news-container"></div>
+    </div>
+
+    <div id="tab-rules" class="tab-content">
+        <h2 style="color: var(--primary);">Устав студии</h2>
+        <div class="admin-only">
+            <input type="text" id="new-rule-text" class="admin-input" placeholder="Текст правила">
+            <button class="admin-submit" id="btn-add-rule">ДОБАВИТЬ</button>
+        </div>
+        <div id="rules-container"></div>
+    </div>
+
+    <div id="tab-profile" class="tab-content">
+        <div style="text-align: center; margin-top: 20px;">
+            <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" id="user-avatar" class="user-avatar">
+            <h2 id="user-name">Гость</h2>
+            
+            <div id="auth-block">
+                <p style="color: #888;">Войдите для сохранения истории и доступа</p>
+                <button class="google-btn" id="btn-login">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="20">
+                    Войти через Google
+                </button>
+            </div>
+
+            <div id="profile-info" style="display: none;">
+                <div class="account-info">
+                    <div style="font-size: 12px; color: #888;">Вы вошли как:</div>
+                    <div id="user-email" style="font-size: 16px; font-weight: bold; color: #fff; word-break: break-all;"></div>
+                    
+                    <div class="admin-only" style="border: none; background: transparent; padding: 0; margin-top: 10px; color: var(--accent);">
+                        <i class="fas fa-check-circle"></i> Вы — Администратор
+                    </div>
+
+                    <button id="btn-logout" style="margin-top: 15px; width:100%; background: #333; border: none; color: #fff; padding: 10px; border-radius: 8px;">Выйти</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('shop', this)"><i class="fas fa-shopping-bag"></i><span>Товары</span></div>
+        <div class="nav-item" onclick="switchTab('news', this)"><i class="fas fa-newspaper"></i><span>Новости</span></div>
+        <div class="nav-item" onclick="switchTab('rules', this)"><i class="fas fa-book-open"></i><span>Правила</span></div>
+        <div class="nav-item" onclick="switchTab('profile', this)"><i class="fas fa-user-circle"></i><span>Профиль</span></div>
+    </nav>
+
+    <script type="module">
+        // Импортируем Firebase с CDN (так как у нас обычный HTML)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // --- ТВОЙ КОНФИГ ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyApgQPOHa1MHXGPzPqb4Pf46F61Qx8W_N0",
+            authDomain: "dragdev-a9bb0.firebaseapp.com",
+            projectId: "dragdev-a9bb0",
+            storageBucket: "dragdev-a9bb0.firebasestorage.app",
+            messagingSenderId: "629542790560",
+            appId: "1:629542790560:web:0b493a1e1b85a4ade430c5",
+            measurementId: "G-KZFE649F7G"
+        };
+
+        // Инициализация
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app); // Подключили аналитику, как ты хотел
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+
+        // EMAIL ВЛАДЕЛЬЦА (ДЛЯ АДМИНКИ)
+        const ADMIN_EMAIL = 'romanbro009@gmail.com';
+
+        // --- ЭЛЕМЕНТЫ UI ---
+        const btnLogin = document.getElementById('btn-login');
+        const btnLogout = document.getElementById('btn-logout');
+        const authBlock = document.getElementById('auth-block');
+        const profileInfo = document.getElementById('profile-info');
+        const userEmailSpan = document.getElementById('user-email');
+        const userNameH2 = document.getElementById('user-name');
+        const userAvatar = document.getElementById('user-avatar');
+
+        // --- ВХОД ЧЕРЕЗ GOOGLE ---
+        btnLogin.addEventListener('click', () => {
+            signInWithPopup(auth, provider)
+                .then((result) => {
+                    tg.showAlert("Успешный вход!");
+                }).catch((error) => {
+                    console.error("Auth Error:", error);
+                    // Если телеграм блокирует попап, пробуем перенаправление (опционально, но попап лучше)
+                    alert("Ошибка входа (возможно Telegram блокирует): " + error.message);
+                });
+        });
+
+        // --- ВЫХОД ---
+        btnLogout.addEventListener('click', () => {
+            signOut(auth).then(() => {
+                tg.showAlert("Вы вышли из системы");
+            });
+        });
+
+        // --- ОТСЛЕЖИВАНИЕ СТАТУСА ---
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // ПОЛЬЗОВАТЕЛЬ ВОШЕЛ
+                authBlock.style.display = 'none';
+                profileInfo.style.display = 'block';
+                userEmailSpan.innerText = user.email;
+                userNameH2.innerText = user.displayName || "Клиент";
+                if(user.photoURL) userAvatar.src = user.photoURL;
+
+                // ПРОВЕРКА НА АДМИНА
+                if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+                    document.body.classList.add('admin-mode');
+                } else {
+                    document.body.classList.remove('admin-mode');
+                }
+            } else {
+                // ПОЛЬЗОВАТЕЛЬ ВЫШЕЛ
+                authBlock.style.display = 'block';
+                profileInfo.style.display = 'none';
+                userNameH2.innerText = tg.initDataUnsafe?.user?.first_name || "Гость";
+                userAvatar.src = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+                document.body.classList.remove('admin-mode');
+            }
+        });
+
+        // --- ЛОГИКА ТОВАРОВ ---
+        const itemsContainer = document.getElementById('items-container');
+        const JAVA_IMG = 'https://upload.wikimedia.org/wikipedia/uk/8/85/%D0%9B%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF_Java.png';
+        
+        let services = [
+            {id:1, cat:'java', name:'Плагин (Easy)', price:2500},
+            {id:2, cat:'java', name:'Плагин (Medium)', price:5500},
+            {id:3, cat:'java', name:'Плагин (Hard)', price:12000},
+            {id:4, cat:'server', name:'Grief v3', price:8500},
+            {id:5, cat:'config', name:'LuckPerms Setup', price:1800},
+            {id:6, cat:'design', name:'Баннер сервера', price:1500}
+        ];
+        // Добавим еще товаров
+        for(let i=1; i<=6; i++) services.push({id: 10+i, cat:'java', name:`Патч дюпа #${i}`, price: 500});
+
+        services.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.onclick = () => {
+                tg.showConfirm(`Купить "${item.name}"?`, (ok) => {
+                    if(ok) {
+                        const currentUser = auth.currentUser;
+                        item.email = currentUser ? currentUser.email : "Не авторизован";
+                        tg.sendData(JSON.stringify(item));
+                    }
+                });
+            };
+            card.innerHTML = `
+                <div class="img-wrap"><img src="${JAVA_IMG}"><span class="cat-tag">${item.cat}</span></div>
+                <div class="card-info"><h3>${item.name}</h3><div class="price">${item.price} ₽</div></div>
+            `;
+            itemsContainer.appendChild(card);
+        });
+
+        // --- ЛОГИКА АДМИНКИ (Правила и Новости) ---
+        // (Используем LocalStorage для простоты сохранения)
+        
+        // 1. ПРАВИЛА
+        const rulesContainer = document.getElementById('rules-container');
+        const btnAddRule = document.getElementById('btn-add-rule');
+        
+        function renderRules() {
+            rulesContainer.innerHTML = '';
+            let rules = JSON.parse(localStorage.getItem('rules')) || ["Товар цифровой, возврата нет.", "Баги фиксим неделю.", "За слив — бан."];
+            rules.forEach((r, i) => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                div.innerHTML = `<span>${i+1}. ${r}</span><button class="delete-btn admin-only" data-idx="${i}">Удалить</button>`;
+                rulesContainer.appendChild(div);
+            });
+            // Вешаем события на кнопки удаления
+            document.querySelectorAll('#rules-container .delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    rules.splice(e.target.dataset.idx, 1);
+                    localStorage.setItem('rules', JSON.stringify(rules));
+                    renderRules();
+                });
+            });
+        }
+
+        btnAddRule.addEventListener('click', () => {
+            const input = document.getElementById('new-rule-text');
+            if(input.value) {
+                let rules = JSON.parse(localStorage.getItem('rules')) || [];
+                rules.push(input.value);
+                localStorage.setItem('rules', JSON.stringify(rules));
+                input.value = '';
+                renderRules();
+            }
+        });
+
+        // 2. НОВОСТИ
+        const newsContainer = document.getElementById('news-container');
+        const btnAddNews = document.getElementById('btn-add-news');
+
+        function renderNews() {
+            newsContainer.innerHTML = '';
+            let news = JSON.parse(localStorage.getItem('news')) || [
+                {title:"Открытие!", text:"Добро пожаловать в DragDev Store.", date:"07.01.2026"}
+            ];
+            news.forEach((n, i) => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                div.innerHTML = `<span style="font-size:10px; color:#888">${n.date}</span><br><b>${n.title}</b><p>${n.text}</p><button class="delete-btn admin-only" data-idx="${i}">Удалить</button>`;
+                newsContainer.appendChild(div);
+            });
+             document.querySelectorAll('#news-container .delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    news.splice(e.target.dataset.idx, 1);
+                    localStorage.setItem('news', JSON.stringify(news));
+                    renderNews();
+                });
+            });
+        }
+
+        btnAddNews.addEventListener('click', () => {
+            const t = document.getElementById('new-news-title').value;
+            const tx = document.getElementById('new-news-text').value;
+            if(t && tx) {
+                let news = JSON.parse(localStorage.getItem('news')) || [];
+                news.unshift({title:t, text:tx, date: new Date().toLocaleDateString()});
+                localStorage.setItem('news', JSON.stringify(news));
+                renderNews();
+                // Очистка полей
+                document.getElementById('new-news-title').value = '';
+                document.getElementById('new-news-text').value = '';
+            }
+        });
+
+        // Запуск рендера
+        renderRules();
+        renderNews();
+
+        // --- ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ---
+        window.switchTab = function(id, el) {
+            document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+            document.getElementById('tab-'+id).classList.add('active');
+            el.classList.add('active');
+            tg.HapticFeedback.impactOccurred('light');
+        }
+
+    </script>
+</body>
+</html>
